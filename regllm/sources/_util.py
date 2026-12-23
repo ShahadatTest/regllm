@@ -58,7 +58,7 @@ def parse_xml(data: bytes, where: str) -> ET.Element:
 
 
 def user_files(path: str | Path, suffixes: tuple[str, ...]) -> list[Path]:
-    """Files under ``path`` (a file or a directory) with one of ``suffixes``."""
+    """Return a named file or matching directory files, skipping hidden paths and READMEs."""
     root = Path(path)
     if root.is_file():
         return [root]
@@ -67,7 +67,10 @@ def user_files(path: str | Path, suffixes: tuple[str, ...]) -> list[Path]:
     files = [
         p
         for p in sorted(root.rglob("*"))
-        if p.is_file() and p.suffix.lower() in suffixes and not p.name.startswith(".")
+        if p.is_file()
+        and p.suffix.lower() in suffixes
+        and p.name.lower() not in {"readme.md", "readme.txt", "readme.markdown"}
+        and not any(part.startswith(".") for part in p.relative_to(root).parts)
     ]
     if not files:
         raise SourceError(f"no {'/'.join(suffixes)} files found under {root}")

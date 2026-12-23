@@ -12,6 +12,7 @@ import regllm.sources.http as http
 from regllm.cli import main
 from regllm.errors import SourceError
 from regllm.sources import FcaHandbookAdapter, MasAdapter, SourceOptions, create_adapter
+from regllm.sources._util import user_files
 from regllm.sources.http import HttpResponse
 from tests.fakes import FakeFetch, client
 
@@ -50,6 +51,22 @@ def write(tmp_path, name, text):
     path = tmp_path / name
     path.write_text(text, encoding="utf-8")
     return path
+
+
+def test_directory_sources_skip_hidden_paths_and_readmes(tmp_path):
+    visible = write(tmp_path, "visible.TXT", "Example")
+    for name in ("README.md", "ReadMe.TXT", "readme.markdown", ".hidden.txt"):
+        write(tmp_path, name, "Ignored file")
+    for dirname in (".ipynb_checkpoints", "nested/.git"):
+        (tmp_path / dirname).mkdir(parents=True)
+        write(tmp_path / dirname, "checkpoint.txt", "Ignored file")
+
+    assert user_files(tmp_path, (".txt", ".md", ".markdown")) == [visible]
+
+
+def test_directly_named_readme_is_read(tmp_path):
+    readme = write(tmp_path, "README.md", "Example")
+    assert user_files(readme, (".md",)) == [readme]
 
 
 def test_fca_parses_rule_references(tmp_path):
