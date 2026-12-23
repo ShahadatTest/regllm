@@ -12,6 +12,7 @@ import regllm.sources.http as http
 from regllm.cli import main
 from regllm.errors import SourceError
 from regllm.sources import FcaHandbookAdapter, MasAdapter, SourceOptions, create_adapter
+from regllm.sources._util import read_user_text
 from regllm.sources.http import HttpResponse
 from tests.fakes import FakeFetch, client
 
@@ -50,6 +51,45 @@ def write(tmp_path, name, text):
     path = tmp_path / name
     path.write_text(text, encoding="utf-8")
     return path
+
+
+@pytest.mark.parametrize("suffix", ["md", "markdown"])
+def test_markdown_emphasis_preserves_text_and_literal_marks(tmp_path, suffix):
+    path = write(
+        tmp_path,
+        f"example.{suffix}",
+        "# **Article 1** Keep _sample records_ and __notes__ in *this fixture*.\n"
+        "Compare _snake_case_, another_identifier and a * b.\n",
+    )
+    assert read_user_text(path) == (
+        "Article 1 Keep sample records and notes in this fixture.\n"
+        "Compare snake_case, another_identifier and a * b."
+    )
+
+
+def test_text_file_keeps_literal_markdown_delimiters(tmp_path):
+    example = "**Article 1** contains a * literal marker."
+    assert read_user_text(write(tmp_path, "example.txt", example)) == example
+
+
+def test_offline_document_source_splits_bold_article_headings(tmp_path):
+    sample = write(
+        tmp_path,
+        "example.md",
+        "**Article 1** This sentence describes a test fixture.\n"
+        "**Article 2** This sentence describes a second fixture.\n",
+    )
+    out = tmp_path / "out"
+    assert (
+        main(["fetch", "--source", "jp-jlt", "--path", str(sample), "--offline", "-o", str(out)])
+        == 0
+    )
+    provisions = [
+        json.loads(line) for line in (out / "jp-jlt.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(provisions) == 2
+    assert provisions[0]["provision_id"].endswith("Article 1")
+    assert provisions[1]["provision_id"].endswith("Article 2")
 
 
 def test_fca_parses_rule_references(tmp_path):

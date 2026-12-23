@@ -6,6 +6,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- User-supplied Markdown files parse articles with emphasised headings and keep the words inside paired emphasis markers.
 - The TRL GRPO reward scores only the last assistant turn of a chat completion and gives an empty answer when there is none, matching `regllm eval` (#119).
 - `regllm stats` counts a record whose `metadata.jurisdiction` is a list under each jurisdiction it names, and any other non-text value as `unknown`, instead of crashing (#121).
 - Sentence splitting keeps citations containing `Pub. L.`, `Fed. Reg.`, `Ch.`, `Sch.` and `Regs.` together (#122).

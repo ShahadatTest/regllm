@@ -172,12 +172,25 @@ def html_to_text(html: str, *, drop: frozenset[str] = frozenset(), wrap: bool = 
     return "\n".join(line for line in lines if line)
 
 
+_MARKDOWN_BLOCK_PREFIX = re.compile(r"^[ \t]*(?:(?:#{1,6}|[-+*])[ \t]+|>[ \t]*)+")
+_STAR_EMPHASIS = re.compile(r"(?<![\w\\*])(\*{1,2})(?![\s*])([^*]+?)(?<!\s)\1(?![\w*])")
+_UNDERSCORE_EMPHASIS = re.compile(
+    r"(?<![\w\\_])(_{1,2})(?![\s_])((?:[^_]|(?<=\w)_(?=\w))+?)(?<!\s)\1(?!\w)"
+)
+
+
 def read_user_text(path: Path) -> str:
     """Read a user-supplied text, markdown or HTML file as plain text lines."""
     raw = path.read_text(encoding="utf-8", errors="replace")
-    if path.suffix.lower() in (".html", ".htm", ".xhtml"):
+    suffix = path.suffix.lower()
+    if suffix in (".html", ".htm", ".xhtml"):
         return html_to_text(raw)
-    lines = [clean(line.lstrip("#>*- \t")) for line in raw.splitlines()]
+    lines = raw.splitlines()
+    if suffix in (".md", ".markdown"):
+        lines = [_MARKDOWN_BLOCK_PREFIX.sub("", line) for line in lines]
+        for pattern in (_STAR_EMPHASIS, _UNDERSCORE_EMPHASIS):
+            lines = [pattern.sub(r"\2", line) for line in lines]
+    lines = [clean(line) for line in lines]
     return "\n".join(line for line in lines if line)
 
 
