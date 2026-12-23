@@ -45,8 +45,8 @@ TASK_TYPES = ("qa", "compliance_check", "scenario", "definition", "comparison")
 SPLITS = ("train", "eval")
 MESSAGE_ROLES = ("system", "user", "assistant")
 
-_JURISDICTION_RE = re.compile(r"^[A-Z]{2,8}$")
-_LANGUAGE_RE = re.compile(r"^[a-z]{2}$")
+_JURISDICTION_RE = re.compile(r"[A-Z]{2,8}")
+_LANGUAGE_RE = re.compile(r"[a-z]{2}")
 _WS_RE = re.compile(r"\s+")
 
 
@@ -146,7 +146,9 @@ class Provision:
                 )
             if not isinstance(value, str) or not value.strip():
                 raise SchemaError(f"provision field {name!r} must be a non-empty string")
-        if not isinstance(self.jurisdiction, str) or not _JURISDICTION_RE.match(self.jurisdiction):
+        if not isinstance(self.jurisdiction, str) or not _JURISDICTION_RE.fullmatch(
+            self.jurisdiction
+        ):
             raise SchemaError(
                 f"provision {self.provision_id!r}: jurisdiction must be an upper-case code "
                 f"such as {', '.join(KNOWN_JURISDICTIONS)}; got {self.jurisdiction!r}"
@@ -157,7 +159,7 @@ class Provision:
                 f"got {self.position!r}"
             )
         if self.language is not None and (
-            not isinstance(self.language, str) or not _LANGUAGE_RE.match(self.language)
+            not isinstance(self.language, str) or not _LANGUAGE_RE.fullmatch(self.language)
         ):
             raise SchemaError(
                 f"provision {self.provision_id!r}: language must be a lower-case ISO 639-1 "

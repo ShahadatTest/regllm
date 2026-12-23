@@ -48,7 +48,7 @@ ACTS = {
     "IA1966": "Insurance Act 1966",
 }
 
-_ACT_CODE = re.compile(r"^[A-Za-z]{1,12}\d{4}$")
+_ACT_CODE = re.compile(r"[A-Za-z]{1,12}\d{4}")
 _PROV_ID = re.compile(r"^pr(?P<num>\d+[A-Z]*)-$")
 _LEADING_NUM = re.compile(r"^(?P<num>\d+[A-Z]*)\.\s*[—–-]?\s*")
 _SKIP_CLASS = re.compile(r"(Hdr|Hd$|amendNote|legisNote|footnote)")
@@ -181,7 +181,7 @@ class SgStatutesAdapter:
         client: HttpClient | None = None,
         clock: Clock = utc_now,
     ) -> None:
-        if not _ACT_CODE.match(act or ""):
+        if not _ACT_CODE.fullmatch(act or ""):
             raise SourceError(f"SSO act code must look like SFA2001, got {act!r}")
         self.act = act.upper()
         self.path = Path(path) if path else None

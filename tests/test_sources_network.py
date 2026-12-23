@@ -27,6 +27,11 @@ CLOCK = fixed_clock(2026, 12, 20, 21, 0)  # 05:00 in Singapore
 # --------------------------------------------------------------------------- eCFR
 
 
+def test_ecfr_rejects_trailing_newline_in_date():
+    with pytest.raises(SourceError, match="eCFR date must be YYYY-MM-DD"):
+        EcfrAdapter(["title=1,part=1"], date="2026-01-01\n")
+
+
 def ecfr_fetch(fixtures_dir, strict_gzip=True):
     titles = (fixtures_dir / "ecfr_titles.json").read_bytes()
     section = (fixtures_dir / "ecfr_17_240.10b-5.xml").read_bytes()
@@ -364,9 +369,10 @@ def test_sso_window_needs_aware_clock():
         sg_statutes.in_extraction_window(datetime(2026, 12, 20, 4, 0))
 
 
-def test_sso_bad_act_code():
+@pytest.mark.parametrize("act", ["../etc", "TEST2026\n"])
+def test_sso_bad_act_code(act):
     with pytest.raises(SourceError):
-        SgStatutesAdapter("../etc")
+        SgStatutesAdapter(act)
 
 
 # ----------------------------------------------------------------------- pipeline

@@ -180,6 +180,13 @@ def test_provision_rejects_bad_jurisdiction():
         make_provision(jurisdiction="us").validate()
 
 
+@pytest.mark.parametrize(("field", "value"), [("jurisdiction", "US"), ("language", "en")])
+def test_provision_rejects_trailing_newline_in_code(field, value):
+    make_provision(**{field: value}).validate()
+    with pytest.raises(SchemaError, match=rf"{field} must be"):
+        make_provision(**{field: f"{value}\n"}).validate()
+
+
 def test_unknown_fields_rejected(provision):
     data = provision.to_dict() | {"extra": 1}
     with pytest.raises(SchemaError, match="unknown field"):
